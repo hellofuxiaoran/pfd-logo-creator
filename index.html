@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAY FUS DESIGN - Create Our Co-Branded Logo</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+}
+body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+/* Two stacked background layers for crossfade */
+.bg-layer {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    transition: opacity 0.6s ease;
+    z-index: -1;
+}
+/* Dark-mood adjustments: invert logo + figures, lighten the UI.
+   Applied via the "invert" body class (see manifest.js -> invertMoods). */
+.invert .title-area img, .invert .figure img { filter: invert(1); }
+.invert .slider-label, .invert .coord-display, .invert .mood-btn { color: #fff; border-color: #fff; }
+.invert .slider-track { background: #666; }
+.invert .slider-thumb { background: #fff; }
+.invert .random-btn, .invert .output-btn, .invert .upload-btn { color: #fff; border-color: #fff; }
+.invert .random-btn:hover, .invert .output-btn:hover, .invert .upload-btn:hover { background: #fff; color: #000; }
+.invert .mood-btn:hover, .invert .mood-btn.active { background: #fff; color: #000; }
+.invert .contribute-link { color: #fff; }
+
+.container {
+    width: 100%; height: 100%; position: relative;
+}
+.title-area {
+    position: absolute; top: 30px; left: 40px; z-index: 10;
+    pointer-events: none;
+}
+.title-area img {
+    display: block;
+    width: min(360px, 30vw);
+    height: auto;
+}
+.contribute-link {
+    position: absolute; top: 36px; right: 40px; z-index: 10;
+    font-size: 13px; color: #000; text-decoration: none;
+    border-bottom: 1px solid transparent; font-weight: 300;
+}
+.contribute-link:hover { border-bottom-color: currentColor; }
+
+.mood-panel {
+    position: absolute; right: 40px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 14px; z-index: 10;
+}
+.mood-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid #000;
+    background: transparent; color: #000; font-size: 16px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 400;
+}
+.mood-btn:hover { background: #000; color: #fff; }
+.mood-btn.active { background: #000; color: #fff; }
+
+/* ---- canvas area: full-screen positioning layer for the two figures ---- */
+.canvas-area {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 1;
+}
+.figure {
+    position: absolute;
+    width: 240px; height: 383px;
+    cursor: move;
+    z-index: 2;
+    touch-action: none;
+}
+.figure:hover { z-index: 3; }
+.figure img {
+    width: 100%; height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+/* ---- left vertical slider (controls LEFT figure) ---- */
+.l-slider-area {
+    position: absolute; left: 40px; top: 50%; transform: translateY(-50%);
+    height: 540px; display: flex; flex-direction: column; align-items: center; z-index: 10;
+}
+.slider-label {
+    font-size: 15px; color: #000; font-weight: 400; margin-bottom: 12px;
+}
+.l-slider-track {
+    width: 1px; height: 420px; background: #bbb; position: relative; cursor: pointer;
+}
+/* invisible enlarged hit area around the thin track */
+.l-slider-track::after {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -10px; right: -10px;
+}
+.l-slider-thumb {
+    position: absolute; left: 50%; transform: translate(-50%, -50%);
+    width: 20px; height: 4px; background: #000; cursor: grab;
+}
+.l-slider-thumb:active { cursor: grabbing; }
+.coord-display {
+    font-size: 12px; color: #000; margin-top: 12px; font-weight: 300;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+
+/* upload-your-own-figure button */
+.upload-btn {
+    margin-top: 10px; padding: 5px 14px; border: 1px solid #000; border-radius: 14px;
+    background: transparent; color: #000; font-size: 12px; cursor: pointer;
+    font-family: inherit; font-weight: 300;
+}
+.upload-btn:hover { background: #000; color: #fff; }
+
+/* ---- bottom controls ---- */
+.bottom-controls {
+    position: absolute; bottom: 36px; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 40px; z-index: 10;
+}
+.random-btn {
+    padding: 12px 34px; border: 1.5px solid #000; border-radius: 26px;
+    background: transparent; color: #000; font-size: 16px; cursor: pointer;
+    font-family: inherit; font-weight: 300;
+}
+.random-btn:hover { background: #000; color: #fff; }
+
+/* horizontal slider (controls RIGHT figure) */
+.r-slider-area {
+    display: flex; align-items: center; gap: 18px; flex: 1;
+    max-width: 640px; margin: 0 40px;
+}
+.r-slider-area .slider-label { margin-bottom: 0; }
+.r-slider-track {
+    flex: 1; height: 1px; background: #bbb; position: relative; cursor: pointer;
+}
+/* invisible enlarged hit area around the thin track */
+.r-slider-track::after {
+    content: ''; position: absolute; left: 0; right: 0; top: -10px; bottom: -10px;
+}
+.r-slider-thumb {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 4px; height: 20px; background: #000; cursor: grab;
+}
+.r-slider-thumb:active { cursor: grabbing; }
+.r-slider-area .coord-display { margin-top: 0; }
+.r-slider-area .upload-btn { margin-top: 0; }
+
+.output-btn {
+    padding: 12px 28px; border: 1.5px solid #000; border-radius: 26px;
+    background: transparent; color: #000; font-size: 16px; cursor: pointer;
+    font-family: inherit; font-weight: 300;
+}
+.output-btn:hover { background: #000; color: #fff; }
+
+/* ---- export overlay ---- */
+.export-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7); display: none;
+    align-items: center; justify-content: center; z-index: 100;
+}
+.export-overlay.active { display: flex; }
+.export-content {
+    background: #fff; padding: 30px; border-radius: 12px; text-align: center;
+}
+.export-content h3 { margin-bottom: 16px; font-weight: 400; }
+.export-content canvas { max-width: 80vw; max-height: 60vh; }
+.export-error {
+    max-width: 60vw; font-size: 14px; line-height: 1.8; color: #333; text-align: left;
+}
+.export-close {
+    margin-top: 16px; padding: 8px 24px; border: 1px solid #000;
+    background: #000; color: #fff; border-radius: 20px;
+    cursor: pointer; font-family: inherit;
+}
+
+/* ---- toast notification ---- */
+.toast {
+    position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%) translateY(20px);
+    background: rgba(0,0,0,0.85); color: #fff; font-size: 13px; font-weight: 300;
+    padding: 10px 22px; border-radius: 22px; z-index: 200;
+    opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none; max-width: 80vw; text-align: center; line-height: 1.6;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="bg-layer" id="bgLayer0" style="opacity: 1;"></div>
+<div class="bg-layer" id="bgLayer1" style="opacity: 0;"></div>
+<div class="container">
+    <div class="title-area">
+        <img id="logoImg" alt="PLAY FUS DESIGN - Create Our Co-Branded Logo">
+    </div>
+    <a class="contribute-link" id="contributeLink" target="_blank" rel="noopener">♡ Contribute</a>
+    <div class="mood-panel" id="moodPanel"></div>
+
+    <!-- left vertical slider: LEFT figure -->
+    <div class="l-slider-area">
+        <div class="slider-label">L</div>
+        <div class="l-slider-track slider-track" id="lTrack">
+            <div class="l-slider-thumb" id="lThumb" style="top: 0%;"></div>
+        </div>
+        <div class="coord-display" id="lCoord">( 0;0 )</div>
+        <button class="upload-btn" id="uploadLBtn" title="上传你自己的左人物图片（仅本次浏览有效）">+ 添加 L</button>
+        <input type="file" id="fileL" accept="image/*" hidden>
+    </div>
+
+    <div class="canvas-area" id="canvasArea">
+        <div class="figure" id="figL"><img id="imgL" alt="left figure"></div>
+        <div class="figure" id="figR"><img id="imgR" alt="right figure"></div>
+    </div>
+
+    <div class="bottom-controls">
+        <button class="random-btn" id="randomBtn">Random</button>
+        <div class="r-slider-area">
+            <div class="slider-label">R</div>
+            <div class="r-slider-track slider-track" id="rTrack">
+                <div class="r-slider-thumb" id="rThumb" style="left: 0%;"></div>
+            </div>
+            <div class="coord-display" id="rCoord">( 0;0 )</div>
+            <button class="upload-btn" id="uploadRBtn" title="上传你自己的右人物图片（仅本次浏览有效）">+ 添加 R</button>
+            <input type="file" id="fileR" accept="image/*" hidden>
+        </div>
+        <button class="output-btn" id="outputBtn">Output PNG</button>
+    </div>
+</div>
+<div class="export-overlay" id="exportOverlay">
+    <div class="export-content" id="exportContent">
+        <h3>Export Preview</h3>
+        <canvas id="exportCanvas"></canvas>
+        <div>
+            <button class="export-close" id="downloadBtn">Download PNG</button>
+            <button class="export-close" id="closeBtn" style="background:transparent;color:#000;margin-left:10px;">Close</button>
+        </div>
+    </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="manifest.js"></script>
+<script>
+'use strict';
+// ============================================================
+// 可调参数 —— 直接改数字即可
+//   EXPORT_WIDTH / EXPORT_HEIGHT: 导出 PNG 尺寸（2K = 2560x1440）
+//   EXPORT_ZOOM: 导出时人物组合的放大倍数（1.8 = 放大 80%）
+// ============================================================
+const EXPORT_WIDTH = 2560;
+const EXPORT_HEIGHT = 1440;
+const EXPORT_ZOOM = 1.8;
+
+const M = window.ASSET_MANIFEST;
+
+// --- 素材列表：{key, src} 的数组。key 用于查偏移表；网友上传的图 key 为 'custom-N' ---
+function toList(dict) {
+    return Object.keys(dict)
+        .map(k => parseInt(k, 10))
+        .sort((a, b) => a - b)
+        .map(k => ({ key: String(k), src: dict[String(k)] }));
+}
+const lList = toList(M.lbody || {});
+const rList = toList(M.rbody || {});
+let customCount = 0;
+
+//  moods：{编号: 图片路径}，没有的编号用 moodFallbacks 里的渐变兜底
+const moodIds = [...new Set([
+    ...Object.keys(M.moods || {}).map(Number),
+    ...Object.keys(M.moodFallbacks || {}).map(Number)
+])].sort((a, b) => a - b);
+
+const moodBackgrounds = {};   // CSS background 值
+const moodImageSrcs = {};     // canvas 导出用的图片地址（无图则为 null）
+moodIds.forEach(id => {
+    const src = (M.moods || {})[String(id)];
+    moodBackgrounds[id] = src ? 'url(\'' + src + '\')' : (M.moodFallbacks[String(id)] || '#ffffff');
+    moodImageSrcs[id] = src || null;
+});
+const INVERT_MOODS = M.invertMoods || [];
+// canvas 纯色兜底：从兜底渐变里提取第一个颜色
+const moodSolidColors = {};
+moodIds.forEach(id => {
+    const fb = (M.moodFallbacks || {})[String(id)] || '#ffffff';
+    const hex = fb.match(/#[0-9a-fA-F]{3,6}/);
+    moodSolidColors[id] = hex ? hex[0] : '#ffffff';
+});
+
+function offsetOf(side, key) {
+    const table = side === 'L' ? (M.lbodyOffsets || {}) : (M.rbodyOffsets || {});
+    return table[key] || [0, 0];
+}
+
+let lIndex = 0;
+let rIndex = 0;
+let currentMood = moodIds[0];
+
+const canvasArea = document.getElementById('canvasArea');
+const figL = document.getElementById('figL');
+const figR = document.getElementById('figR');
+const imgL = document.getElementById('imgL');
+const imgR = document.getElementById('imgR');
+const lThumb = document.getElementById('lThumb');
+const rThumb = document.getElementById('rThumb');
+const lTrack = document.getElementById('lTrack');
+const rTrack = document.getElementById('rTrack');
+const lCoord = document.getElementById('lCoord');
+const rCoord = document.getElementById('rCoord');
+
+// --- logo ---
+if (M.logo) {
+    document.getElementById('logoImg').src = M.logo;
+} else {
+    // fallback: text title if logo image is missing
+    const ta = document.querySelector('.title-area');
+    ta.innerHTML = '<div style="font-size:28px;font-weight:700;letter-spacing:1px;">PLAY FUS DESIGN</div>' +
+                   '<div style="font-size:15px;margin-top:6px;">Create Our Co-Branded Logo</div>';
+}
+
+// --- Contribute 链接：优先用 manifest.js 里的 repoUrl；
+//     留空时如果部署在 GitHub Pages 上，自动推断仓库地址 ---
+(function setupContributeLink() {
+    const link = document.getElementById('contributeLink');
+    let url = M.repoUrl || '';
+    if (!url && location.hostname.endsWith('.github.io')) {
+        const user = location.hostname.split('.')[0];
+        const repo = location.pathname.split('/')[1];
+        if (repo) url = 'https://github.com/' + user + '/' + repo;
+    }
+    if (url) {
+        link.href = url;
+    } else {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('仓库地址未设置：请在 manifest.js 里填写 repoUrl');
+        });
+    }
+})();
+
+// --- figure state ---
+// Relative offset of R from L (keeps the two figures overlapping as a pair).
+// The whole L+R composition is auto-centered in the browser window on load.
+const REL_R = { dx: 103, dy: -35 };
+let posL = { x: 0, y: 0 };
+let posR = { x: 0, y: 0 };
+// Last known canvas size, used to shift the whole composition
+// together with the window center on resize (adaptive centering).
+let lastW = 0;
+let lastH = 0;
+
+// Center the combined L+R bounding box in the canvas area
+function defaultPositions() {
+    const w = canvasArea.clientWidth;
+    const h = canvasArea.clientHeight;
+    const fw = figL.offsetWidth;
+    const fh = figL.offsetHeight;
+    const spanW = Math.abs(REL_R.dx) + fw;
+    const spanH = Math.abs(REL_R.dy) + fh;
+    posL.x = Math.round((w - spanW) / 2 + Math.max(0, -REL_R.dx));
+    posL.y = Math.round((h - spanH) / 2 + Math.max(0, -REL_R.dy));
+    posR.x = posL.x + REL_R.dx;
+    posR.y = posL.y + REL_R.dy;
+}
+
+// Displayed position = base position + per-figure fine-tune offset
+function dispL() {
+    const o = offsetOf('L', lList[lIndex].key);
+    return { x: posL.x + o[0], y: posL.y + o[1] };
+}
+function dispR() {
+    const o = offsetOf('R', rList[rIndex].key);
+    return { x: posR.x + o[0], y: posR.y + o[1] };
+}
+
+function clampPositions() {
+    const w = canvasArea.clientWidth;
+    const h = canvasArea.clientHeight;
+    const oL = offsetOf('L', lList[lIndex].key);
+    const oR = offsetOf('R', rList[rIndex].key);
+    posL.x = Math.max(-oL[0], Math.min(w - figL.offsetWidth - oL[0], posL.x));
+    posL.y = Math.max(-oL[1], Math.min(h - figL.offsetHeight - oL[1], posL.y));
+    posR.x = Math.max(-oR[0], Math.min(w - figR.offsetWidth - oR[0], posR.x));
+    posR.y = Math.max(-oR[1], Math.min(h - figR.offsetHeight - oR[1], posR.y));
+}
+
+// 编号显示：官方素材显示编号，网友上传的显示 custom
+function keyLabel(item) {
+    return item.key.startsWith('custom') ? 'custom' : '#' + item.key;
+}
+
+function updateDisplay() {
+    imgL.src = lList[lIndex].src;
+    imgR.src = rList[rIndex].src;
+    const dL = dispL();
+    const dR = dispR();
+    figL.style.left = dL.x + 'px';
+    figL.style.top = dL.y + 'px';
+    figR.style.left = dR.x + 'px';
+    figR.style.top = dR.y + 'px';
+    lCoord.textContent = '( ' + Math.round(posL.x) + ';' + Math.round(posL.y) + ' ) ' + keyLabel(lList[lIndex]);
+    rCoord.textContent = '( ' + Math.round(posR.x) + ';' + Math.round(posR.y) + ' ) ' + keyLabel(rList[rIndex]);
+}
+
+// --- Mood background crossfade ---
+const bgLayers = [
+    document.getElementById('bgLayer0'),
+    document.getElementById('bgLayer1')
+];
+let activeBgLayer = 0;
+
+function applyMoodToLayer(layer, mood) {
+    layer.style.background = moodBackgrounds[mood];
+    layer.style.backgroundSize = 'cover';
+    layer.style.backgroundPosition = 'center';
+    layer.style.backgroundRepeat = 'no-repeat';
+}
+
+function switchMood(mood) {
+    const nextLayer = bgLayers[1 - activeBgLayer];
+    const currLayer = bgLayers[activeBgLayer];
+    applyMoodToLayer(nextLayer, mood);
+    nextLayer.style.zIndex = -1;
+    currLayer.style.zIndex = -2;
+    nextLayer.style.opacity = '1';
+    currLayer.style.opacity = '0';
+    activeBgLayer = 1 - activeBgLayer;
+}
+
+function setMood(mood) {
+    if (mood === currentMood) return;
+    currentMood = mood;
+    document.body.className = INVERT_MOODS.includes(mood) ? 'invert' : '';
+    document.querySelectorAll('.mood-btn').forEach(b => {
+        b.classList.toggle('active', parseInt(b.dataset.mood, 10) === mood);
+    });
+    switchMood(mood);
+}
+
+// --- 动态生成氛围按钮（素材里有多少个背景就有多少个按钮）---
+(function buildMoodButtons() {
+    const panel = document.getElementById('moodPanel');
+    moodIds.forEach((id, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'mood-btn' + (i === 0 ? ' active' : '');
+        btn.dataset.mood = id;
+        btn.textContent = id;
+        btn.addEventListener('click', () => setMood(id));
+        panel.appendChild(btn);
+    });
+})();
+
+// Init first mood without animation
+applyMoodToLayer(bgLayers[0], currentMood);
+if (INVERT_MOODS.includes(currentMood)) document.body.className = 'invert';
+
+// --- L Slider (vertical, controls left figure) ---
+function setLFromPct(pct) {
+    pct = Math.max(0, Math.min(1, pct));
+    lThumb.style.top = (pct * 100) + '%';
+    lIndex = Math.min(lList.length - 1, Math.floor(pct * (lList.length - 1) + 0.000001));
+    updateDisplay();
+}
+let isDraggingL = false;
+// Press anywhere on the track (incl. the enlarged hit area): jump there
+// immediately AND start dragging, so the thumb always follows the pointer.
+lTrack.addEventListener('mousedown', (e) => {
+    isDraggingL = true;
+    const rect = lTrack.getBoundingClientRect();
+    setLFromPct((e.clientY - rect.top) / rect.height);
+    e.preventDefault();
+});
+document.addEventListener('mousemove', (e) => {
+    if (!isDraggingL) return;
+    const rect = lTrack.getBoundingClientRect();
+    setLFromPct((e.clientY - rect.top) / rect.height);
+});
+document.addEventListener('mouseup', () => { isDraggingL = false; });
+
+// --- R Slider (horizontal, controls right figure) ---
+function setRFromPct(pct) {
+    pct = Math.max(0, Math.min(1, pct));
+    rThumb.style.left = (pct * 100) + '%';
+    rIndex = Math.min(rList.length - 1, Math.floor(pct * (rList.length - 1) + 0.000001));
+    updateDisplay();
+}
+let isDraggingR = false;
+rTrack.addEventListener('mousedown', (e) => {
+    isDraggingR = true;
+    const rect = rTrack.getBoundingClientRect();
+    setRFromPct((e.clientX - rect.left) / rect.width);
+    e.preventDefault();
+});
+document.addEventListener('mousemove', (e) => {
+    if (!isDraggingR) return;
+    const rect = rTrack.getBoundingClientRect();
+    setRFromPct((e.clientX - rect.left) / rect.width);
+});
+document.addEventListener('mouseup', () => { isDraggingR = false; });
+
+// --- Touch support for sliders ---
+lTrack.addEventListener('touchstart', (e) => {
+    isDraggingL = true;
+    const rect = lTrack.getBoundingClientRect();
+    setLFromPct((e.touches[0].clientY - rect.top) / rect.height);
+    e.preventDefault();
+}, { passive: false });
+rTrack.addEventListener('touchstart', (e) => {
+    isDraggingR = true;
+    const rect = rTrack.getBoundingClientRect();
+    setRFromPct((e.touches[0].clientX - rect.left) / rect.width);
+    e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', (e) => {
+    if (isDraggingL) {
+        const rect = lTrack.getBoundingClientRect();
+        setLFromPct((e.touches[0].clientY - rect.top) / rect.height);
+    }
+    if (isDraggingR) {
+        const rect = rTrack.getBoundingClientRect();
+        setRFromPct((e.touches[0].clientX - rect.left) / rect.width);
+    }
+}, { passive: false });
+document.addEventListener('touchend', () => { isDraggingL = false; isDraggingR = false; });
+
+// --- DRAG figures freely (mouse + touch) ---
+let dragFig = null; // 'L' | 'R' | null
+let dragStartX, dragStartY, dragOrigX, dragOrigY;
+
+function startDrag(which, cx, cy) {
+    dragFig = which;
+    dragStartX = cx;
+    dragStartY = cy;
+    const p = which === 'L' ? posL : posR;
+    dragOrigX = p.x;
+    dragOrigY = p.y;
+}
+function moveDrag(cx, cy) {
+    if (!dragFig) return;
+    const dx = cx - dragStartX;
+    const dy = cy - dragStartY;
+    const p = dragFig === 'L' ? posL : posR;
+    p.x = dragOrigX + dx;
+    p.y = dragOrigY + dy;
+    clampPositions();
+    updateDisplay();
+}
+figL.addEventListener('mousedown', (e) => { startDrag('L', e.clientX, e.clientY); e.preventDefault(); });
+figR.addEventListener('mousedown', (e) => { startDrag('R', e.clientX, e.clientY); e.preventDefault(); });
+document.addEventListener('mousemove', (e) => { moveDrag(e.clientX, e.clientY); });
+document.addEventListener('mouseup', () => { dragFig = null; });
+
+figL.addEventListener('touchstart', (e) => {
+    startDrag('L', e.touches[0].clientX, e.touches[0].clientY); e.preventDefault();
+}, { passive: false });
+figR.addEventListener('touchstart', (e) => {
+    startDrag('R', e.touches[0].clientX, e.touches[0].clientY); e.preventDefault();
+}, { passive: false });
+document.addEventListener('touchmove', (e) => {
+    if (dragFig) { moveDrag(e.touches[0].clientX, e.touches[0].clientY); e.preventDefault(); }
+}, { passive: false });
+document.addEventListener('touchend', () => { dragFig = null; });
+
+// --- Random: both figures + mood ---
+document.getElementById('randomBtn').addEventListener('click', () => {
+    lIndex = Math.floor(Math.random() * lList.length);
+    rIndex = Math.floor(Math.random() * rList.length);
+    lThumb.style.top = (lIndex / Math.max(1, lList.length - 1) * 100) + '%';
+    rThumb.style.left = (rIndex / Math.max(1, rList.length - 1) * 100) + '%';
+    updateDisplay();
+
+    // Randomize mood too (with crossfade + active button state)
+    const mood = moodIds[Math.floor(Math.random() * moodIds.length)];
+    setMood(mood);
+});
+
+// --- 网友上传自己的人物图片（仅本次浏览有效，刷新后消失）---
+function showToast(msg, ms) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.remove('show'), ms || 3600);
+}
+
+function handleUpload(side, file) {
+    if (!file || !file.type.startsWith('image/')) {
+        showToast('请选择图片文件（PNG / JPG / WebP 均可）');
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+        customCount += 1;
+        const list = side === 'L' ? lList : rList;
+        list.push({ key: 'custom-' + customCount, src: reader.result });
+        // 跳到刚上传的图
+        if (side === 'L') {
+            setLFromPct(1);
+        } else {
+            setRFromPct(1);
+        }
+        showToast('已添加！只在本次浏览中有效。想让它永久加入素材库？点右上角 ♡ Contribute 了解如何提交');
+    };
+    reader.readAsDataURL(file);
+}
+
+document.getElementById('uploadLBtn').addEventListener('click', () => document.getElementById('fileL').click());
+document.getElementById('uploadRBtn').addEventListener('click', () => document.getElementById('fileR').click());
+document.getElementById('fileL').addEventListener('change', (e) => { handleUpload('L', e.target.files[0]); e.target.value = ''; });
+document.getElementById('fileR').addEventListener('change', (e) => { handleUpload('R', e.target.files[0]); e.target.value = ''; });
+
+// --- Export PNG (mood background + both figures, no title/UI) ---
+function exportPNG() {
+    const canvas = document.getElementById('exportCanvas');
+    const ctx = canvas.getContext('2d');
+    const width = EXPORT_WIDTH; const height = EXPORT_HEIGHT;
+    canvas.width = width; canvas.height = height;
+
+    // Draw the mood background image with "cover" fit; fall back to solid color
+    function drawBackground() {
+        return new Promise(resolve => {
+            const fillFallback = () => {
+                ctx.fillStyle = moodSolidColors[currentMood] || '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+            };
+            const src = moodImageSrcs[currentMood];
+            if (!src) { fillFallback(); resolve(); return; }
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.max(width / img.width, height / img.height);
+                const drawW = img.width * scale;
+                const drawH = img.height * scale;
+                ctx.drawImage(img, (width - drawW) / 2, (height - drawH) / 2, drawW, drawH);
+                resolve();
+            };
+            img.onerror = () => { fillFallback(); resolve(); };
+            img.src = src;
+        });
+    }
+
+    // Uniform scale: figures and their spacing scale by the SAME factor,
+    // so the exported composition matches the on-screen preview.
+    // EXPORT_ZOOM then enlarges the whole composition (figures + spacing)
+    // around the canvas center.
+    const cw = canvasArea.clientWidth;
+    const ch = canvasArea.clientHeight;
+    const s = Math.min(width / cw, height / ch) * EXPORT_ZOOM;
+
+    const invertFigures = INVERT_MOODS.includes(currentMood);
+
+    // Manual per-pixel inversion (works in Safari too — ctx.filter is
+    // silently ignored there, which previously broke figure inversion).
+    function drawInverted(img, cx, cy, drawW, drawH) {
+        const off = document.createElement('canvas');
+        off.width = Math.max(1, Math.round(drawW));
+        off.height = Math.max(1, Math.round(drawH));
+        const octx = off.getContext('2d');
+        octx.drawImage(img, 0, 0, off.width, off.height);
+        const imageData = octx.getImageData(0, 0, off.width, off.height);
+        const d = imageData.data;
+        for (let i = 0; i < d.length; i += 4) {
+            d[i] = 255 - d[i];
+            d[i + 1] = 255 - d[i + 1];
+            d[i + 2] = 255 - d[i + 2];
+            // alpha channel untouched
+        }
+        octx.putImageData(imageData, 0, 0);
+        ctx.drawImage(off, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+    }
+
+    function drawFigure(src, pos, figEl) {
+        return new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => {
+                const fw = figEl.offsetWidth;
+                const fh = figEl.offsetHeight;
+                // figure center relative to window center (screen px)
+                const relX = (pos.x + fw / 2) - cw / 2;
+                const relY = (pos.y + fh / 2) - ch / 2;
+                // scaled box size & center on the export canvas
+                const boxW = fw * s;
+                const boxH = fh * s;
+                const cx = width / 2 + relX * s;
+                const cy = height / 2 + relY * s;
+                // object-fit: contain inside the box
+                const scale = Math.min(boxW / img.width, boxH / img.height);
+                const drawW = img.width * scale;
+                const drawH = img.height * scale;
+                if (invertFigures) {
+                    drawInverted(img, cx, cy, drawW, drawH);
+                } else {
+                    ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+                }
+                resolve();
+            };
+            img.onerror = () => resolve();
+            img.src = src;
+        });
+    }
+
+    drawBackground()
+        .then(() => drawFigure(lList[lIndex].src, dispL(), figL))
+        .then(() => drawFigure(rList[rIndex].src, dispR(), figR))
+        .then(() => {
+            // 双击 file:// 打开时，浏览器会阻止导出本地图片绘制的画布
+            try {
+                canvas.toDataURL('image/png');
+                document.getElementById('exportOverlay').classList.add('active');
+            } catch (err) {
+                showExportError();
+            }
+        });
+}
+
+function showExportError() {
+    const content = document.getElementById('exportContent');
+    content.innerHTML = '<h3>无法导出 PNG</h3>' +
+        '<div class="export-error">' +
+        '你现在是用「双击文件」的方式打开的，浏览器的安全策略不允许导出本地图片。<br><br>' +
+        '三种解决办法（任选其一）：<br>' +
+        '① 用在线版（GitHub Pages 地址）打开；<br>' +
+        '② 在项目文件夹里运行 <b>python3 -m http.server 8000</b>，然后访问 <b>localhost:8000</b>；<br>' +
+        '③ 运行 <b>python3 scripts/build_single_file.py</b> 生成单文件版，双击它即可随意导出。' +
+        '</div>' +
+        '<div><button class="export-close" onclick="location.reload()">Close</button></div>';
+    document.getElementById('exportOverlay').classList.add('active');
+}
+
+document.getElementById('outputBtn').addEventListener('click', exportPNG);
+document.getElementById('downloadBtn').addEventListener('click', () => {
+    const canvas = document.getElementById('exportCanvas');
+    const link = document.createElement('a');
+    link.download = 'co-branded-logo.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+});
+document.getElementById('closeBtn').addEventListener('click', () => {
+    document.getElementById('exportOverlay').classList.remove('active');
+});
+
+// --- init / resize ---
+// On window resize: shift both figures by the center displacement so the
+// L+R composition follows the window frame and stays centered.
+function onResize() {
+    const w = canvasArea.clientWidth;
+    const h = canvasArea.clientHeight;
+    if (lastW && lastH) {
+        const dx = (w - lastW) / 2;
+        const dy = (h - lastH) / 2;
+        posL.x += dx; posL.y += dy;
+        posR.x += dx; posR.y += dy;
+        clampPositions();
+    }
+    lastW = w; lastH = h;
+    updateDisplay();
+}
+window.addEventListener('resize', onResize);
+defaultPositions();
+lastW = canvasArea.clientWidth;
+lastH = canvasArea.clientHeight;
+updateDisplay();
+</script>
+</body>
+</html>
